@@ -47,12 +47,14 @@ function writeTasksToSheet(sheetName, header, rows) {
     sheet.setColumnWidth(3, 100); // C列: 対応完了日
     sheet.setColumnWidth(4, 70);  // D列: 時間
     sheet.setColumnWidth(5, 250); // E列: Asanaリンク
+    sheet.setColumnWidth(6, 70);  // F列: 進捗率
   } else if (sheetName === 'やること') {
     sheet.setColumnWidth(1, 100); // A列: PJ
     sheet.setColumnWidth(2, 250); // B列: タスク
     sheet.setColumnWidth(3, 100); // C列: 期日
     sheet.setColumnWidth(4, 70);  // D列: 完了状況
     sheet.setColumnWidth(5, 250); // E列: Asanaリンク
+    sheet.setColumnWidth(6, 70);  // F列: 進捗率
   }
 
   sheet.getDataRange().createFilter();
@@ -83,7 +85,7 @@ function fetchAsanaMyTasks(e) { // --- 変更点 1 ---
     const userTaskListResponse = UrlFetchApp.fetch(`https://app.asana.com/api/1.0/users/me/user_task_list?workspace=${workspaceGid}`, { headers });
     const userTaskListGid = JSON.parse(userTaskListResponse.getContentText()).data.gid;
 
-    const fields = 'name,due_on,completed,completed_at,permalink_url,memberships.project.name,parent.gid';
+    const fields = 'name,due_on,completed,completed_at,permalink_url,memberships.project.name,parent.gid,progress';
     const tasksResponse = UrlFetchApp.fetch(`https://app.asana.com/api/1.0/user_task_lists/${userTaskListGid}/tasks?opt_fields=${fields}`, { headers });
     const tasks = JSON.parse(tasksResponse.getContentText()).data;
 
@@ -110,7 +112,7 @@ function fetchAsanaMyTasks(e) { // --- 変更点 1 ---
 
     // --- 「やったこと」（完了タスク）の処理 ---
     completedTasks.sort((a, b) => new Date(b.completed_at) - new Date(a.completed_at));
-    const doneHeader = ['PJ', 'タスク', '対応完了日', '時間', 'Asanaリンク'];
+    const doneHeader = ['PJ', 'タスク', '対応完了日', '時間', 'Asanaリンク', '進捗率'];
     const doneRows = completedTasks.map(task => {
       const projectNames = getProjectNames(task);
       let completedDate = '', completedTime = '';
@@ -126,7 +128,7 @@ function fetchAsanaMyTasks(e) { // --- 変更点 1 ---
         }
         completedTime = Utilities.formatDate(completedDateTime, Session.getScriptTimeZone(), 'HH:mm');
       }
-      return [projectNames, task.name, completedDate, completedTime, task.permalink_url];
+      return [projectNames, task.name, completedDate, completedTime, task.permalink_url, task.progress || 100];
     });
     writeTasksToSheet('やったこと', doneHeader, doneRows);
 
@@ -138,10 +140,10 @@ function fetchAsanaMyTasks(e) { // --- 変更点 1 ---
       else if (dateB) return 1;
       else return 0;
     });
-    const todoHeader = ['PJ', 'タスク', '期日', '完了状況', 'Asanaリンク'];
+    const todoHeader = ['PJ', 'タスク', '期日', '完了状況', 'Asanaリンク', '進捗率'];
     const todoRows = incompleteTasks.map(task => {
       const projectNames = getProjectNames(task);
-      return [projectNames, task.name, task.due_on || '', '□ 未完了', task.permalink_url];
+      return [projectNames, task.name, task.due_on || '', '□ 未完了', task.permalink_url, task.progress || 0];
     });
     writeTasksToSheet('やること', todoHeader, todoRows);
     
