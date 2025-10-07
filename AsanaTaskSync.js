@@ -89,8 +89,8 @@ function fetchAsanaMyTasks(e) { // --- 変更点 1 ---
     const tasksResponse = UrlFetchApp.fetch(`https://app.asana.com/api/1.0/user_task_lists/${userTaskListGid}/tasks?opt_fields=${fields}`, { headers });
     const tasks = JSON.parse(tasksResponse.getContentText()).data;
 
-    const completedTasks = tasks.filter(task => task.completed);
-    const incompleteTasks = tasks.filter(task => !task.completed);
+    const completedTasks = tasks.filter(task => task.completed || task.progress === 100);
+    const incompleteTasks = tasks.filter(task => !task.completed && task.progress !== 100);
 
     const getProjectNames = (task) => {
       if (task.memberships && task.memberships.length > 0) {
